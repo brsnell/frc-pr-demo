@@ -1,0 +1,14 @@
+.gradle/
+build/
+bin/
+out/
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+*.wpilog
+networktables.json
+.DS_Store
+Thumbs.db

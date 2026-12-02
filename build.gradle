@@ -1,0 +1,17 @@
+plugins {
+    id "java"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+def ROBOT_MAIN_CLASS = "frc.robot.Main"
+
+repositories {
+    mavenCentral()
+}
+
+// Full WPILib / GradleRIO configuration is omitted. This repo is a compact
+// stand-in for pull-request workflow practice.
