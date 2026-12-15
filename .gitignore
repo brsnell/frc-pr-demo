@@ -12,3 +12,7 @@ out/
 networktables.json
 .DS_Store
 Thumbs.db
+simgui*.json
+imgui.ini
+ctre_sim/
+logs/
