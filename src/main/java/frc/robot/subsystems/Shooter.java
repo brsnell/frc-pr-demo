@@ -7,6 +7,7 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -20,10 +21,11 @@ import java.nio.file.Path;
  * Shooter flywheel with two Kraken motors. The leader does the work and the follower runs the
  * opposite direction.
  */
-public class Shooter extends SubsystemBase {
+public class Shooter extends SubsystemBase implements AutoCloseable {
   private final TalonFX leader = new TalonFX(Constants.kShooterLeaderId);
   private final TalonFX follower = new TalonFX(Constants.kShooterFollowerId);
   private final VelocityVoltage velocityRequest = new VelocityVoltage(0);
+  private final ShooterSim sim = RobotBase.isSimulation() ? new ShooterSim(leader, follower) : null;
 
   private double targetRpm = 0.0;
   private double savedRpm = 0.0;
@@ -90,5 +92,16 @@ public class Shooter extends SubsystemBase {
     SmartDashboard.putNumber("Shooter/TargetRpm", targetRpm);
     SmartDashboard.putNumber("Shooter/Rpm", getRpm());
     SmartDashboard.putBoolean("Shooter/AtSpeed", atSpeed());
+  }
+
+  @Override
+  public void simulationPeriodic() {
+    sim.update(0.020);
+  }
+
+  @Override
+  public void close() {
+    follower.close();
+    leader.close();
   }
 }
