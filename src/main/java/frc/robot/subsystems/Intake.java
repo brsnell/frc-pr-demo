@@ -1,7 +1,7 @@
 package frc.robot.subsystems;
 
-import com.revrobotics.spark.SparkBase.PersistMode;
-import com.revrobotics.spark.SparkBase.ResetMode;
+import com.revrobotics.PersistMode;
+import com.revrobotics.ResetMode;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
@@ -48,6 +48,6 @@ public class Intake extends SubsystemBase {
 
   /** Runs the roller until a game piece is inside, and always stops the roller when it ends. */
   public Command collect() {
-    return run(() -> setPercent(0.6)).until(this::hasPiece).finallyDo(interrupted -> stop());
+    return run(() -> setPercent(Constants.kIntakeSpeed)).until(this::hasPiece).finallyDo(interrupted -> stop());
   }
 }

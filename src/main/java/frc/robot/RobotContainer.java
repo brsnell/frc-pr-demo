@@ -15,10 +15,8 @@ public class RobotContainer {
   }
 
   private void configureBindings() {
-    // A spins up the shooter.
-    driver.a().onTrue(shooter.spinUp());
-    // A also runs the intake.
-    driver.a().onTrue(new AutoIntake(intake));
+    // A spins up the shooter and runs the intake until a game piece is seated.
+    driver.a().onTrue(shooter.spinUp().alongWith(new AutoIntake(intake)));
     // B stops the shooter.
     driver.b().onTrue(shooter.stop());
     // Hold X to run the intake by hand.
