@@ -6,11 +6,14 @@ import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
 /**
@@ -21,17 +24,23 @@ public class Shooter extends SubsystemBase {
   private final TalonFX leader = new TalonFX(Constants.kShooterLeaderId);
   private final TalonFX follower = new TalonFX(Constants.kShooterFollowerId);
   private final VelocityVoltage velocityRequest = new VelocityVoltage(0);
-  private final TalonFXConfiguration config = new TalonFXConfiguration();
 
   private double targetRpm = 0.0;
   private double savedRpm = 0.0;
 
   public Shooter() {
+    TalonFXConfiguration config = new TalonFXConfiguration();
     config.MotorOutput.NeutralMode = NeutralModeValue.Coast;
+    config.CurrentLimits.StatorCurrentLimit = Constants.kShooterStatorCurrentLimit;
+    config.CurrentLimits.StatorCurrentLimitEnable = true;
     config.Slot0.kP = 0.11;
     config.Slot0.kV = 0.12;
+
+    // Configure both motors once, here, so they always match.
     leader.getConfigurator().apply(config);
+    follower.getConfigurator().apply(config);
     follower.setControl(new Follower(leader.getDeviceID(), MotorAlignmentValue.Opposed));
+
     loadSavedRpm();
   }
 
@@ -46,16 +55,22 @@ public class Shooter extends SubsystemBase {
 
   private void setTargetRpm(double rpm) {
     targetRpm = rpm;
-    leader.setControl(velocityRequest.withVelocity(rpm));
+    // Phoenix 6 takes rotor rotations per second. The rotor turns 1.5 times per flywheel turn.
+    double rotorRps = rpm / 60.0 * Constants.kShooterGearRatio;
+    leader.setControl(velocityRequest.withVelocity(rotorRps));
   }
 
   /** Flywheel speed in RPM. */
   public double getRpm() {
-    return leader.getVelocity().getValueAsDouble() * 60.0 * Constants.kShooterGearRatio;
+    return leader.getVelocity().getValueAsDouble() * 60.0 / Constants.kShooterGearRatio;
+  }
+
+  public double getTargetRpm() {
+    return targetRpm;
   }
 
   public boolean atSpeed() {
-    return getRpm() == targetRpm;
+    return Math.abs(getRpm() - targetRpm) < Constants.kShooterToleranceRpm;
   }
 
   /** Reads a speed saved on the roboRIO so we can tune at an event without redeploying. */
@@ -63,18 +78,17 @@ public class Shooter extends SubsystemBase {
     try {
       String text = Files.readString(Path.of("/home/lvuser/shooter-rpm.txt"));
       savedRpm = Double.parseDouble(text.trim());
+    } catch (NoSuchFileException e) {
+      // No saved speed, so spinUp() uses the default.
     } catch (IOException | NumberFormatException e) {
+      DriverStation.reportWarning("Could not read the saved shooter RPM: " + e.getMessage(), false);
     }
-  }
-
-  // Make sure the follower keeps the same settings as the leader.
-  private void updateFollower() {
-    follower.getConfigurator().apply(config);
   }
 
   @Override
   public void periodic() {
-    updateFollower();
-    System.out.println("Shooter RPM: " + getRpm());
+    SmartDashboard.putNumber("Shooter/TargetRpm", targetRpm);
+    SmartDashboard.putNumber("Shooter/Rpm", getRpm());
+    SmartDashboard.putBoolean("Shooter/AtSpeed", atSpeed());
   }
 }
